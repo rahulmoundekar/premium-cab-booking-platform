@@ -34,7 +34,7 @@ export default function Header() {
 
   const [profileMenu, setProfileMenu] = useState(null);
   const [isSmall, setSmall] = useState(false);
-  const firstName = currentUser?.fullName?.trim().split(/\\s+/)[0]
+  const firstName = currentUser?.fullName?.trim().split(/\s+/)[0]
     || currentUser?.email?.split('@')[0]
     || 'Operations';
 
