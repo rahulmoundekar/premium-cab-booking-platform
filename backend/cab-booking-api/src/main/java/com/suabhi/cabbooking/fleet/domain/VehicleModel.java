@@ -2,11 +2,12 @@ package com.suabhi.cabbooking.fleet.domain;
 
 import com.suabhi.cabbooking.common.audit.AuditableEntity;
 import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import java.util.UUID;
 
 @Entity
 @Table(name = "vehicle_models")
@@ -25,6 +26,7 @@ public class VehicleModel extends AuditableEntity {
     @Column(nullable = false) private boolean hybrid;
     @Column(nullable = false) private boolean active;
     protected VehicleModel() {}
+    public UUID getCategoryId() { return category.getId(); }
     public String getModelCode() { return modelCode; }
     public String getManufacturer() { return manufacturer; }
     public String getModelName() { return modelName; }

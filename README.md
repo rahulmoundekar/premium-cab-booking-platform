@@ -6,8 +6,8 @@ Standalone premium cab-booking platform for Pune and Mumbai. This repository has
 
 - **Backend:** Java 21, Spring Boot 4.x, Spring Modulith, Spring Security, PostgreSQL 18/PostGIS, Redis and Flyway.
 - **Customer website:** original Suabhi Next.js interface with live public fleet catalogue, registration, login, profile management and logout. The copied Rentaly / Designesia demo pages, assets, fonts and vendor scripts are not included in the current customer app.
-- **Admin console:** React 19, Vite and Material UI, based on the supplied React Material Admin template. It now uses the backend's server-side session login, CSRF protection and operations-role gate; the template's MIT license notice is retained at `frontend/apps/admin-web/LICENSE.txt`.
-- **Driver app:** separate Next.js PWA starter. Driver workflows are not implemented yet.
+- **Admin console:** React 19, Vite and Material UI. It uses server-side session login, CSRF protection and operations-role authorization. Phase 4.2 adds live booking worklists, booking decisions, dispatch assignment, fleet inventory and driver administration. The template's MIT license notice is retained at `frontend/apps/admin-web/LICENSE.txt`.
+- **Driver app:** separate Next.js PWA starter. Driver self-service screens are not implemented yet.
 - **Infrastructure:** Docker Compose for local development; Jenkinsfile for CI/CD. GitHub Actions are intentionally not used.
 
 ## Current capabilities
@@ -16,8 +16,8 @@ Standalone premium cab-booking platform for Pune and Mumbai. This repository has
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/api/v1/public/fleet/categories` | List active vehicle categories |
-| GET | `/api/v1/public/fleet/categories/{categoryCode}/models` | List models for a category |
+| GET | `/api/v1/public/fleet/categories` | List active vehicle categories (includes category UUID) |
+| GET | `/api/v1/public/fleet/categories/{categoryCode}/models` | List models for a category (includes model/category UUIDs) |
 | GET | `/api/v1/auth/csrf` | Obtain CSRF token |
 | POST | `/api/v1/auth/register` | Register a customer |
 | POST | `/api/v1/auth/login` | Sign in using a server-side session |
@@ -35,8 +35,26 @@ Standalone premium cab-booking platform for Pune and Mumbai. This repository has
 | GET | `/api/v1/admin/bookings/{bookingId}/available-vehicles` | Find matching vehicles free for the requested reservation window |
 | POST | `/api/v1/admin/bookings/{bookingId}/confirm` | Confirm a pending booking and reserve a vehicle |
 | POST | `/api/v1/admin/bookings/{bookingId}/reject` | Reject a pending booking with a recorded reason |
+| GET | `/api/v1/admin/bookings/{bookingId}/available-drivers` | Find verified/available drivers for a confirmed booking |
+| GET | `/api/v1/admin/bookings/{bookingId}/driver-assignment` | Read a booking's driver assignment/trip timestamps |
+| POST | `/api/v1/admin/bookings/{bookingId}/assign-driver` | Assign a verified driver to a confirmed booking |
+| GET | `/api/v1/admin/drivers` | List driver profiles |
+| POST | `/api/v1/admin/drivers` | Create a driver account/profile |
+| POST | `/api/v1/admin/drivers/{driverProfileId}/verification` | Verify, reject, suspend or reinstate a driver as allowed by lifecycle rules |
+| POST | `/api/v1/admin/drivers/{driverProfileId}/availability` | Change driver availability as allowed by assignment/verification rules |
+| GET | `/api/v1/admin/fleet/vehicles` | List registered vehicles |
+| POST | `/api/v1/admin/fleet/vehicles` | Register a vehicle (starts INACTIVE) |
+| POST | `/api/v1/admin/fleet/vehicles/{vehicleId}/status` | Change an eligible vehicle's operational status |
 
-Payment collection, driver assignment, dispatch and live tracking are not implemented yet. Booking creation from an owned, unexpired quote, idempotent retries, customer booking history and cancellation while pending confirmation are implemented. Authorized operations users can review, confirm or reject pending bookings; confirmation reserves a matching fleet vehicle over a PostgreSQL-enforced schedule window. Customer fare-quote persistence and calculation are implemented behind the journey provider; live route-based quotes return HTTP 503 until a real route/geocoding provider is configured. Account recovery and email verification are also pending.
+Payment collection, refunds, settlement reconciliation, pricing administration, live GPS tracking, customer directory and driver self-service are follow-on capabilities. Customer fare-quote persistence and calculation are implemented behind the journey provider; live route-based quotes return HTTP 503 until a real route/geocoding provider is configured. Account recovery and email verification are also pending.
+
+### Admin console
+
+- The admin console authenticates through `/api/v1/auth/login`, `/api/v1/auth/me` and `/api/v1/auth/logout`.
+- Session tokens are not stored in local storage, and no demo credential is bundled.
+- Phase 4.2 adds a live operations dashboard, booking search/filter, booking detail/confirmation/rejection, vehicle availability selection, driver assignment, fleet inventory, vehicle registration/status management, and driver onboarding/verification/availability.
+- Booking/dispatch access is limited to ADMIN, SUPER_ADMIN, FLEET_MANAGER and DISPATCHER. Fleet and driver administration is limited to ADMIN, SUPER_ADMIN and FLEET_MANAGER.
+- Revenue KPIs are not shown until payment/settlement APIs exist. Other menu entries remain follow-on work; they are not represented as live modules.
 
 ### Authentication and security baseline
 
@@ -45,8 +63,8 @@ Payment collection, driver assignment, dispatch and live tracking are not implem
 - CSRF protection for unsafe HTTP methods.
 - Customer routes require the CUSTOMER role.
 - Booking operations routes require ADMIN, SUPER_ADMIN, FLEET_MANAGER or DISPATCHER; unsafe methods retain CSRF protection.
+- Fleet and driver administration routes require ADMIN, SUPER_ADMIN or FLEET_MANAGER.
 - Local cookie flags are configured for HTTP development. Production deployment must use HTTPS, Secure cookies, HSTS, exact CORS origins and managed secrets.
-- The admin console authenticates through `/api/v1/auth/login`, `/api/v1/auth/me` and `/api/v1/auth/logout`; it does not store session tokens in local storage or bundle a demo credential. The UI allows ADMIN, SUPER_ADMIN, FLEET_MANAGER and DISPATCHER roles, while backend authorization remains authoritative.
 
 ## Local Docker setup (Windows)
 
@@ -75,7 +93,7 @@ All host ports are bound to loopback by Docker Compose. Do not expose the local 
 
 ## Architecture direction
 
-Start as a modular monolith. PostgreSQL is the system of record; PostGIS stores location and service-boundary data; Redis is for caching/coordination, not the authoritative booking ledger. Booking confirmation will need transactional, database-enforced schedule-conflict prevention. See [Phase 1 architecture](docs/architecture/phase-1-foundation.md) and [Phase 2 identity](docs/phase-2-identity.md).
+Start as a modular monolith. PostgreSQL is the system of record; PostGIS stores location and service-boundary data; Redis is for caching/coordination, not the authoritative booking ledger. Booking confirmation and driver assignment use transactional, database-enforced schedule-conflict prevention. See [Phase 1 architecture](docs/architecture/phase-1-foundation.md), [Phase 2 identity](docs/phase-2-identity.md), [Phase 3 booking management](docs/phase-3-booking-management.md), [Phase 4.1 admin session authentication](docs/phase-4.1-admin-session-auth.md) and [Phase 4.2 admin operations](docs/phase-4.2-admin-operations.md).
 
 ## Licensing
 
