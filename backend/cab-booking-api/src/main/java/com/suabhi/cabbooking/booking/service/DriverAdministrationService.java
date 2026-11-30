@@ -17,6 +17,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 @Transactional
@@ -35,6 +36,7 @@ public class DriverAdministrationService {
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
+    @Autowired
     public DriverAdministrationService(JdbcTemplate jdbcTemplate, PasswordEncoder passwordEncoder) {
         this(jdbcTemplate, passwordEncoder, Clock.systemUTC());
     }
