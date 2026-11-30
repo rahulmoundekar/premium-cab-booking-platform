@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppBar, Toolbar, IconButton, Menu, MenuItem } from '@mui/material';
 import { useTheme } from '@mui/material';
@@ -9,139 +9,103 @@ import {
 } from '@mui/icons-material';
 import classNames from 'classnames';
 
-//images
 import profile from '../../images/main-profile.png';
-import config from '../../config';
-
-// styles
 import useStyles from './styles';
-
-// components
 import { Typography, Avatar } from '../Wrappers/Wrappers';
-
-// context
 import {
   useLayoutState,
   useLayoutDispatch,
   toggleSidebar,
 } from '../../context/LayoutContext';
 import {
-  useManagementDispatch,
-  useManagementState,
-} from '../../context/ManagementContext';
-
-import { actions } from '../../context/ManagementContext';
-import { useUserDispatch, signOut } from '../../context/UserContext';
+  useUserDispatch,
+  useUserState,
+  signOut,
+} from '../../context/UserContext';
 
 export default function Header() {
-  let classes = useStyles();
-  let theme = useTheme();
+  const classes = useStyles();
+  const theme = useTheme();
   const navigate = useNavigate();
+  const layoutState = useLayoutState();
+  const layoutDispatch = useLayoutDispatch();
+  const userDispatch = useUserDispatch();
+  const { currentUser } = useUserState();
 
-  // global
-  let layoutState = useLayoutState();
-  let layoutDispatch = useLayoutDispatch();
-  let userDispatch = useUserDispatch();
-  const managementDispatch = useManagementDispatch();
-
-  // local
   const [profileMenu, setProfileMenu] = useState(null);
-  const [currentUser, setCurrentUser] = useState();
   const [isSmall, setSmall] = useState(false);
-
-  const managementValue = useManagementState();
-
-  useEffect(() => {
-    actions.doFind(sessionStorage.getItem('user_id'))(managementDispatch);
-  }, []);
+  const firstName = currentUser?.fullName?.trim().split(/\\s+/)[0]
+    || currentUser?.email?.split('@')[0]
+    || 'Operations';
 
   useEffect(() => {
-    if (config.isBackend) {
-      setCurrentUser(managementValue.currentUser);
+    function handleWindowWidthChange() {
+      setSmall(window.innerWidth < theme.breakpoints.values.md);
     }
-  }, [managementValue]);
-
-  useEffect(function () {
     window.addEventListener('resize', handleWindowWidthChange);
     handleWindowWidthChange();
-    return function cleanup() {
-      window.removeEventListener('resize', handleWindowWidthChange);
-    };
-  });
+    return () => window.removeEventListener('resize', handleWindowWidthChange);
+  }, [theme.breakpoints.values.md]);
 
-  function handleWindowWidthChange() {
-    let windowWidth = window.innerWidth;
-    let breakpointWidth = theme.breakpoints.values.md;
-    let isSmallScreen = windowWidth < breakpointWidth;
-    setSmall(isSmallScreen);
+  function handleSignOut() {
+    setProfileMenu(null);
+    void signOut(userDispatch, navigate);
   }
 
   return (
-    <AppBar position='fixed' className={classes.appBar}>
+    <AppBar position="fixed" className={classes.appBar}>
       <Toolbar className={classes.toolbar}>
         <IconButton
-          color='inherit'
+          color="inherit"
+          aria-label="Toggle navigation"
           onClick={() => toggleSidebar(layoutDispatch)}
           className={classNames(
             classes.headerMenuButton,
             classes.headerMenuButtonCollapse,
           )}
         >
-          {(!layoutState.isSidebarOpened && isSmall) ||
-          (layoutState.isSidebarOpened && !isSmall) ? (
-            <ArrowBackIcon
-              classes={{
-                root: classNames(
-                  classes.headerIcon,
-                  classes.headerIconCollapse,
-                ),
-              }}
-            />
-          ) : (
-            <MenuIcon
-              classes={{
-                root: classNames(
-                  classes.headerIcon,
-                  classes.headerIconCollapse,
-                ),
-              }}
-            />
-          )}
+          {(!layoutState.isSidebarOpened && isSmall)
+            || (layoutState.isSidebarOpened && !isSmall) ? (
+              <ArrowBackIcon className={classes.headerIconCollapse} />
+            ) : (
+              <MenuIcon className={classes.headerIconCollapse} />
+            )}
         </IconButton>
-        <Typography variant='h6' weight='medium' className={classes.logotype}>
+
+        <Typography variant="h6" weight="medium" className={classes.logotype}>
           SUABHI CAB OPERATIONS
         </Typography>
         <div className={classes.grow} />
+
         <IconButton
-          aria-haspopup='true'
-          color='inherit'
+          aria-label="Open account menu"
+          aria-haspopup="true"
+          color="inherit"
           className={classes.headerMenuButton}
-          aria-controls='profile-menu'
-          onClick={(e) => setProfileMenu(e.currentTarget)}
+          aria-controls="profile-menu"
+          onClick={(event) => setProfileMenu(event.currentTarget)}
         >
           <Avatar
-            alt={currentUser?.firstName}
-             
-            src={
-              (currentUser?.avatar?.length >= 1 &&
-              currentUser?.avatar[currentUser.avatar.length - 1].publicUrl) || profile
-            }
+            alt={firstName}
+            src={profile}
             classes={{ root: classes.headerIcon }}
           >
-            {currentUser?.firstName?.[0]}
+            {firstName[0]?.toUpperCase()}
           </Avatar>
         </IconButton>
+
         <Typography
           block
           style={{ display: 'flex', alignItems: 'center', marginLeft: 8 }}
         >
-          <div className={classes.profileLabel}>Hi,&nbsp;</div>
-          <Typography weight={'bold'} className={classes.profileLabel}>
-            {currentUser?.firstName}
+          <span className={classes.profileLabel}>Hi,&nbsp;</span>
+          <Typography weight="bold" className={classes.profileLabel}>
+            {firstName}
           </Typography>
         </Typography>
+
         <Menu
-          id='profile-menu'
+          id="profile-menu"
           open={Boolean(profileMenu)}
           anchorEl={profileMenu}
           onClose={() => setProfileMenu(null)}
@@ -150,37 +114,26 @@ export default function Header() {
           disableAutoFocusItem
         >
           <div className={classes.profileMenuUser}>
-            <Typography variant='h4' weight='medium'>
-              {currentUser?.firstName}
-            </Typography>
-            <Typography
-              className={classes.profileMenuLink}
-              component='a'
-              color='primary'
-              href='/app/dashboard'
-            >
-              Operations Console
+            <Typography variant="h4" weight="medium">{currentUser?.fullName || firstName}</Typography>
+            <Typography className={classes.profileMenuLink} color="primary">
+              {currentUser?.email}
             </Typography>
           </div>
           <MenuItem
-            className={classNames(
-              classes.profileMenuItem,
-              classes.headerMenuItem,
-            )}
+            className={classNames(classes.profileMenuItem, classes.headerMenuItem)}
+            onClick={handleSignOut}
           >
             <AccountIcon className={classes.profileMenuIcon} />
-            <Link to='/app/user/edit' style={{ textDecoration: 'none' }}>
-              Profile
-            </Link>
+            Sign out
           </MenuItem>
           <div className={classes.profileMenuUser}>
-            <Typography
+            <Link
+              to="/app/dashboard"
               className={classes.profileMenuLink}
-              color='primary'
-              onClick={() => signOut(userDispatch, navigate)}
+              onClick={() => setProfileMenu(null)}
             >
-              Sign Out
-            </Typography>
+              Operations console
+            </Link>
           </div>
         </Menu>
       </Toolbar>
