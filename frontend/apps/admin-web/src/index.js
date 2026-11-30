@@ -15,11 +15,8 @@ import config from '../src/config';
 import 'leaflet/dist/leaflet.css';
 
 axios.defaults.baseURL = config.baseURLApi;
+axios.defaults.withCredentials = true;
 axios.defaults.headers.common['Content-Type'] = 'application/json';
-const token = localStorage.getItem('token');
-if (token) {
-  axios.defaults.headers.common['Authorization'] = 'Bearer ' + token;
-}
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 
