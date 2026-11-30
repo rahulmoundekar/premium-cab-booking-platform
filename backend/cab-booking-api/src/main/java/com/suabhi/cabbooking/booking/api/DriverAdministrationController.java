@@ -71,8 +71,9 @@ public class DriverAdministrationController {
     public record CreateDriverRequest(
             @NotBlank @Email @Size(max = 254) String email,
             @NotBlank @Size(min = 2, max = 160) String fullName,
-            @Pattern(regexp = "^$|\\+[1-9][0-9]{7,14}",
-                    message = "Enter a phone number in international format.") String phoneE164,
+            @Pattern(regexp = "^\\+91[6-9][0-9]{9}$",
+                    message = "Enter a valid 10-digit Indian mobile number with +91 country code.")
+            String phoneE164,
             @NotBlank @Size(min = 12, max = 72) String initialPassword,
             @NotBlank @Size(max = 60) String licenseNumber,
             @NotNull @FutureOrPresent LocalDate licenseExpiry,
