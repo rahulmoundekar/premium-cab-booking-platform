@@ -47,3 +47,20 @@ export function apiErrorMessage(error) {
     ? message
     : 'The request could not be completed. Please try again.';
 }
+
+
+/**
+ * Returns field-level validation messages from the backend ApiError contract.
+ * The API serializes these under the "validationErrors" property.
+ */
+export function apiValidationErrors(error) {
+  const validationErrors = error?.response?.data?.validationErrors;
+  if (!validationErrors || typeof validationErrors !== 'object' || Array.isArray(validationErrors)) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(validationErrors).filter(([, message]) =>
+      typeof message === 'string' && message.trim()
+    )
+  );
+}
