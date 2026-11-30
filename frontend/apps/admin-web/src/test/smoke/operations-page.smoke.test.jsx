@@ -9,7 +9,8 @@ const { apiGetMock, apiWriteMock } = vi.hoisted(() => ({
 vi.mock('../../api/client', () => ({
   apiGet: apiGetMock,
   apiWrite: apiWriteMock,
-  apiErrorMessage: (error) => error?.message || 'Request failed'
+  apiErrorMessage: (error) => error?.message || 'Request failed',
+  apiValidationErrors: (error) => error?.response?.data?.validationErrors || {}
 }));
 
 import CabOperationsPage from '../../pages/cab/CabOperationsPage';
@@ -82,4 +83,46 @@ describe('Suabhi operations workspace', () => {
     expect(screen.getByRole('heading', { name: /confirm booking/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /reject booking/i })).toBeInTheDocument();
   });
+
+  it('shows backend driver validation messages beside their fields', async () => {
+    apiWriteMock.mockRejectedValueOnce({
+      response: {
+        status: 400,
+        data: {
+          message: 'Request validation failed',
+          validationErrors: {
+            phoneE164: 'Enter a phone number in international format.',
+            licenseNumber: 'Driving licence number must not be blank.'
+          }
+        }
+      }
+    });
+
+    renderWithProviders(<CabOperationsPage title="Drivers" />, { route: '/app/drivers' });
+
+    fireEvent.click(await screen.findByRole('button', { name: /onboard driver/i }));
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'test.driver@example.test' }
+    });
+    fireEvent.change(screen.getByLabelText(/full name/i), {
+      target: { value: 'Test Driver' }
+    });
+    fireEvent.change(screen.getByLabelText(/phone \(e\.164\)/i), {
+      target: { value: '12345' }
+    });
+    fireEvent.change(screen.getByLabelText(/temporary initial password/i), {
+      target: { value: 'StrongPassword123' }
+    });
+    fireEvent.change(screen.getByLabelText(/driving licence number/i), {
+      target: { value: 'MH0120260001234' }
+    });
+    fireEvent.change(screen.getByLabelText(/licence expiry/i), {
+      target: { value: '2027-12-31' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create driver account/i }));
+
+    expect(await screen.findByText('Enter a phone number in international format.')).toBeInTheDocument();
+    expect(await screen.findByText('Driving licence number must not be blank.')).toBeInTheDocument();
+  });
+
 });
