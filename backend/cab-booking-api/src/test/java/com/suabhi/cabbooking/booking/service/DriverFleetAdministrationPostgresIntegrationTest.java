@@ -130,6 +130,17 @@ class DriverFleetAdministrationPostgresIntegrationTest {
                 adminId, created.driverProfileId(), "AVAILABLE");
         assertThat(available.availabilityStatus()).isEqualTo("AVAILABLE");
 
+        var suspended = driverService.changeVerification(
+                adminId, created.driverProfileId(), "SUSPENDED");
+        assertThat(suspended.verificationStatus()).isEqualTo("SUSPENDED");
+        assertThat(suspended.accountStatus()).isEqualTo("SUSPENDED");
+        assertThat(suspended.availabilityStatus()).isEqualTo("OFFLINE");
+
+        var reinstated = driverService.changeVerification(
+                adminId, created.driverProfileId(), "VERIFIED");
+        assertThat(reinstated.verificationStatus()).isEqualTo("VERIFIED");
+        assertThat(reinstated.accountStatus()).isEqualTo("ACTIVE");
+
         assertThat(jdbcTemplate.queryForObject("""
                 SELECT count(*) FROM audit_logs
                 WHERE aggregate_type = 'DRIVER_PROFILE'
@@ -139,7 +150,7 @@ class DriverFleetAdministrationPostgresIntegrationTest {
                       'DRIVER_VERIFICATION_CHANGED',
                       'DRIVER_AVAILABILITY_CHANGED'
                   )
-                """, Long.class, created.driverProfileId().toString())).isEqualTo(3L);
+                """, Long.class, created.driverProfileId().toString())).isEqualTo(5L);
     }
 
     @Test

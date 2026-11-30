@@ -75,7 +75,7 @@ public class DriverAssignmentService {
         BookingRepository.AllocationRow allocation = bookingRepository.findActiveAllocation(bookingId)
                 .orElseThrow(() -> conflict("The confirmed booking has no active vehicle reservation."));
         requireReservationWindowOpen(allocation);
-        DriverAssignmentRepository.DriverProfileRow driver = driverRepository.findDriverProfile(driverProfileId)
+        DriverAssignmentRepository.DriverProfileRow driver = driverRepository.findDriverProfileForUpdate(driverProfileId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver profile was not found."));
         validateDriver(driver, allocation.reservedUntilAt(), current.quote().journey().originCity());
 

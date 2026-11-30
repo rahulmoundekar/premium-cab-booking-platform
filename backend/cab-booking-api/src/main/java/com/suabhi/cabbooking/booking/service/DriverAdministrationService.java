@@ -142,6 +142,12 @@ public class DriverAdministrationService {
         if ("ON_TRIP".equals(current.availabilityStatus())) {
             throw conflict("A driver on an active trip cannot have verification status changed.");
         }
+        if (hasOpenAssignment(driverProfileId)) {
+            throw conflict("A driver with an active or future assignment cannot have verification status changed.");
+        }
+        if (!"ACTIVE".equals(current.accountStatus()) && !"SUSPENDED".equals(current.accountStatus())) {
+            throw conflict("A locked or closed driver account cannot have verification status changed.");
+        }
         if (!isAllowedVerificationTransition(current.verificationStatus(), target)) {
             throw conflict("The requested driver verification transition is not allowed.");
         }
@@ -159,9 +165,18 @@ public class DriverAdministrationService {
                 WHERE id = ?
                 """, target, target, actorId.toString(), driverProfileId);
 
+        String accountStatus = "VERIFIED".equals(target) ? "ACTIVE" : "SUSPENDED";
+        jdbcTemplate.update("""
+                UPDATE app_users
+                SET account_status = ?, updated_at = now(), updated_by = ?
+                WHERE id = ?
+                """, accountStatus, actorId.toString(), current.userId());
+
         writeAudit(actorId, "DRIVER_VERIFICATION_CHANGED", driverProfileId,
-                "beforeStatus", current.verificationStatus(),
-                "afterStatus", target);
+                "beforeVerificationStatus", current.verificationStatus(),
+                "afterVerificationStatus", target,
+                "beforeAccountStatus", current.accountStatus(),
+                "afterAccountStatus", accountStatus);
         return findById(driverProfileId);
     }
 
@@ -174,6 +189,9 @@ public class DriverAdministrationService {
         }
         if ("ON_TRIP".equals(current.availabilityStatus())) {
             throw conflict("Trip lifecycle controls ON_TRIP availability; it cannot be changed administratively.");
+        }
+        if (hasOpenAssignment(driverProfileId)) {
+            throw conflict("A driver with an active or future assignment cannot change availability.");
         }
         if (!"OFFLINE".equals(target)) {
             if (!"VERIFIED".equals(current.verificationStatus())
@@ -195,6 +213,18 @@ public class DriverAdministrationService {
                 "beforeStatus", current.availabilityStatus(),
                 "afterStatus", target);
         return findById(driverProfileId);
+    }
+
+    private boolean hasOpenAssignment(UUID driverProfileId) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM booking_driver_assignments
+                    WHERE driver_profile_id = ?
+                      AND trip_completed_at IS NULL
+                      AND reserved_until_at > now()
+                )
+                """, Boolean.class, driverProfileId));
     }
 
     private DriverProfileResponse findById(UUID driverProfileId) {

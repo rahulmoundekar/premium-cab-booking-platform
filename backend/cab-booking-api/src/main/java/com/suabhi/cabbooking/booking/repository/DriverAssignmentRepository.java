@@ -78,6 +78,11 @@ public class DriverAssignmentRepository {
         return queryDriverProfile(DRIVER_PROFILE_SELECT + " WHERE dp.id = ?", driverProfileId);
     }
 
+    public Optional<DriverProfileRow> findDriverProfileForUpdate(UUID driverProfileId) {
+        return queryDriverProfile(
+                DRIVER_PROFILE_SELECT + " WHERE dp.id = ? FOR UPDATE OF dp, u", driverProfileId);
+    }
+
     public Optional<DriverProfileRow> findDriverProfileByUserId(UUID userId) {
         return queryDriverProfile(DRIVER_PROFILE_SELECT + " WHERE dp.user_id = ?", userId);
     }
