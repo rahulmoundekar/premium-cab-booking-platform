@@ -649,7 +649,7 @@ function DriverCreateDialog({ open, onClose, onCreated }) {
   const update = (field) => (event) => {
     let value = event.target.value;
     if (field === 'phoneE164') {
-      let digits = value.replace(/\\D/g, '');
+      let digits = value.replace(/\D/g, '');
       if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
       value = digits.slice(0, 10);
     }
