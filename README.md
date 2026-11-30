@@ -6,7 +6,7 @@ Standalone premium cab-booking platform for Pune and Mumbai. This repository has
 
 - **Backend:** Java 21, Spring Boot 4.x, Spring Modulith, Spring Security, PostgreSQL 18/PostGIS, Redis and Flyway.
 - **Customer website:** original Suabhi Next.js interface with live public fleet catalogue, registration, login, profile management and logout. The copied Rentaly / Designesia demo pages, assets, fonts and vendor scripts are not included in the current customer app.
-- **Admin console:** React 19, Vite and Material UI, based on the supplied React Material Admin template. The template's MIT license notice is retained at `frontend/apps/admin-web/LICENSE.txt`.
+- **Admin console:** React 19, Vite and Material UI, based on the supplied React Material Admin template. It now uses the backend's server-side session login, CSRF protection and operations-role gate; the template's MIT license notice is retained at `frontend/apps/admin-web/LICENSE.txt`.
 - **Driver app:** separate Next.js PWA starter. Driver workflows are not implemented yet.
 - **Infrastructure:** Docker Compose for local development; Jenkinsfile for CI/CD. GitHub Actions are intentionally not used.
 
@@ -46,7 +46,7 @@ Payment collection, driver assignment, dispatch and live tracking are not implem
 - Customer routes require the CUSTOMER role.
 - Booking operations routes require ADMIN, SUPER_ADMIN, FLEET_MANAGER or DISPATCHER; unsafe methods retain CSRF protection.
 - Local cookie flags are configured for HTTP development. Production deployment must use HTTPS, Secure cookies, HSTS, exact CORS origins and managed secrets.
-- The admin preview login is demo-only, bundled into the frontend, and is not an authentication boundary. Keep the admin service bound to loopback until real backend authentication and authorization are implemented.
+- The admin console authenticates through `/api/v1/auth/login`, `/api/v1/auth/me` and `/api/v1/auth/logout`; it does not store session tokens in local storage or bundle a demo credential. The UI allows ADMIN, SUPER_ADMIN, FLEET_MANAGER and DISPATCHER roles, while backend authorization remains authoritative.
 
 ## Local Docker setup (Windows)
 
@@ -71,7 +71,7 @@ docker compose ps
 | PostgreSQL/PostGIS | 55432 |
 | Redis | 56379 |
 
-All host ports are bound to loopback by Docker Compose. Do not expose the local demo configuration to a network.
+All host ports are bound to loopback by Docker Compose. Do not expose the local development configuration to a network.
 
 ## Architecture direction
 
