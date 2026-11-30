@@ -36,6 +36,9 @@ export function apiErrorMessage(error) {
   if (status === 403) {
     return 'This account does not have permission to access the operations console.';
   }
+  if (!error?.response && error?.message && error.message !== 'Network Error') {
+    return error.message;
+  }
   if (!error?.response) {
     return 'Unable to connect to the Suabhi API. Check that the API is running and the configured URL is correct.';
   }
