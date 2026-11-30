@@ -101,10 +101,6 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: ${PUBLIC_API_URL:-http://localhost:58080/api/v1}
-        VITE_BACKEND: ${VITE_BACKEND:-false}
-        VITE_DEMO_MODE: ${VITE_DEMO_MODE:-true}
-        VITE_DEMO_EMAIL: ${VITE_DEMO_EMAIL:-admin@suabhi.local}
-        VITE_DEMO_PASSWORD: ${VITE_DEMO_PASSWORD:?Set VITE_DEMO_PASSWORD in .env}
     container_name: suabhi-cab-admin-web
     restart: unless-stopped
     ports:
