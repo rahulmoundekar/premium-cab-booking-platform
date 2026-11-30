@@ -91,7 +91,7 @@ describe('Suabhi operations workspace', () => {
         data: {
           message: 'Request validation failed',
           validationErrors: {
-            phoneE164: 'Enter a phone number in international format.',
+            phoneE164: 'Enter a valid Indian mobile number in +91 format.',
             licenseNumber: 'Driving licence number must not be blank.'
           }
         }
@@ -107,8 +107,8 @@ describe('Suabhi operations workspace', () => {
     fireEvent.change(screen.getByLabelText(/full name/i), {
       target: { value: 'Test Driver' }
     });
-    fireEvent.change(screen.getByLabelText(/phone \(e\.164\)/i), {
-      target: { value: '12345' }
+    fireEvent.change(screen.getByLabelText(/indian mobile number/i), {
+      target: { value: '9876543210' }
     });
     fireEvent.change(screen.getByLabelText(/temporary initial password/i), {
       target: { value: 'StrongPassword123' }
@@ -121,8 +121,36 @@ describe('Suabhi operations workspace', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /create driver account/i }));
 
-    expect(await screen.findByText('Enter a phone number in international format.')).toBeInTheDocument();
+    expect(await screen.findByText('Enter a valid Indian mobile number in +91 format.')).toBeInTheDocument();
     expect(await screen.findByText('Driving licence number must not be blank.')).toBeInTheDocument();
+  });
+
+
+  it('accepts a valid Indian mobile number and submits it with +91', async () => {
+    apiWriteMock.mockResolvedValueOnce({ driverProfileId: 'driver-test-id' });
+
+    renderWithProviders(<CabOperationsPage title="Drivers" />, { route: '/app/drivers' });
+    fireEvent.click(await screen.findByRole('button', { name: /onboard driver/i }));
+
+    expect(screen.getByText('+91')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'indian.driver@example.test' } });
+    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'Indian Driver' } });
+    fireEvent.change(screen.getByLabelText(/indian mobile number/i), { target: { value: '1234567890' } });
+    fireEvent.change(screen.getByLabelText(/temporary initial password/i), { target: { value: 'StrongPassword123' } });
+    fireEvent.change(screen.getByLabelText(/driving licence number/i), { target: { value: 'MH0120260001234' } });
+    fireEvent.change(screen.getByLabelText(/licence expiry/i), { target: { value: '2027-12-31' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /create driver account/i }));
+    expect(await screen.findByText('Enter a valid 10-digit Indian mobile number.')).toBeInTheDocument();
+    expect(apiWriteMock).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/indian mobile number/i), { target: { value: '9876543210' } });
+    fireEvent.click(screen.getByRole('button', { name: /create driver account/i }));
+
+    await vi.waitFor(() => expect(apiWriteMock).toHaveBeenCalledTimes(1));
+    expect(apiWriteMock).toHaveBeenCalledWith('/admin/drivers', 'POST', expect.objectContaining({
+      phoneE164: '+919876543210'
+    }));
   });
 
 });
