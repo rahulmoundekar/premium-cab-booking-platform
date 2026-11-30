@@ -38,12 +38,14 @@ public class FleetCatalogService implements FleetCategoryCatalog, FleetVehicleCa
     }
 
     @Override
+    @Transactional
     public Optional<FleetVehicleCatalog.VehicleReference> findVehicle(UUID vehicleId) {
         List<FleetVehicleCatalog.VehicleReference> vehicles = jdbcTemplate.query("""
                 SELECT v.id, v.vehicle_number, v.category_id, v.operational_city, v.status
                 FROM vehicles v
                 JOIN vehicle_categories c ON c.id = v.category_id
                 WHERE v.id = ? AND c.active = TRUE
+                FOR UPDATE OF v
                 """, (rs, rowNum) -> new FleetVehicleCatalog.VehicleReference(
                 rs.getObject("id", UUID.class),
                 rs.getString("vehicle_number"),
