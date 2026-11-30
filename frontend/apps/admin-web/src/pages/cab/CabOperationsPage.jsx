@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Dialog,
-  DialogActions, DialogContent, DialogTitle, Divider, Grid, MenuItem, Paper,
+  DialogActions, DialogContent, DialogTitle, Divider, Grid, InputAdornment, MenuItem, Paper,
   Stack, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination,
   TableRow, TextField, Typography
 } from '@mui/material';
@@ -647,7 +647,12 @@ function DriverCreateDialog({ open, onClose, onCreated }) {
   }, [open]);
 
   const update = (field) => (event) => {
-    const value = event.target.value;
+    let value = event.target.value;
+    if (field === 'phoneE164') {
+      let digits = value.replace(/\\D/g, '');
+      if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+      value = digits.slice(0, 10);
+    }
     setForm((current) => ({ ...current, [field]: value }));
     setFieldErrors((current) => {
       if (!current[field]) return current;
@@ -665,6 +670,12 @@ function DriverCreateDialog({ open, onClose, onCreated }) {
       setError('');
       return;
     }
+    const phoneDigits = form.phoneE164.trim();
+    if (phoneDigits && !/^[6-9][0-9]{9}$/.test(phoneDigits)) {
+      setFieldErrors({ phoneE164: 'Enter a valid 10-digit Indian mobile number.' });
+      setError('');
+      return;
+    }
     setSaving(true);
     setError('');
     setFieldErrors({});
@@ -673,7 +684,7 @@ function DriverCreateDialog({ open, onClose, onCreated }) {
         ...form,
         email: form.email.trim(),
         fullName: form.fullName.trim(),
-        phoneE164: form.phoneE164.trim(),
+        phoneE164: phoneDigits ? '+91' + phoneDigits : null,
         licenseNumber: form.licenseNumber.trim(),
         initialPassword: form.initialPassword
       });
@@ -711,9 +722,12 @@ function DriverCreateDialog({ open, onClose, onCreated }) {
               error={Boolean(fieldErrors.fullName)} helperText={fieldErrors.fullName} />
             </Grid>
             <Grid size={12}>
-              <TextField fullWidth label="Phone (E.164)" placeholder="+919876543210"
+              <TextField fullWidth type="tel" label="Indian mobile number" placeholder="9876543210"
                 value={form.phoneE164} onChange={update('phoneE164')}
-                error={Boolean(fieldErrors.phoneE164)} helperText={fieldErrors.phoneE164} />
+                InputProps={{ startAdornment: <InputAdornment position="start">+91</InputAdornment> }}
+                inputProps={{ inputMode: 'numeric', maxLength: 10 }}
+                error={Boolean(fieldErrors.phoneE164)}
+                helperText={fieldErrors.phoneE164 || 'Enter 10 digits. +91 is added automatically.'} />
             </Grid>
             <Grid size={12}>
               <TextField fullWidth required type="password" label="Temporary initial password"
