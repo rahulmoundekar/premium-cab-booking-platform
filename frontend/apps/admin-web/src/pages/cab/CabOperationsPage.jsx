@@ -10,7 +10,7 @@ import {
   Refresh, Search, Visibility
 } from '@mui/icons-material';
 import { useLocation } from 'react-router-dom';
-import { apiGet, apiWrite, apiErrorMessage } from '../../api/client';
+import { apiGet, apiWrite, apiErrorMessage, apiValidationErrors } from '../../api/client';
 import { useUserState } from '../../context/UserContext';
 
 const FLEET_ROLES = ['ADMIN', 'SUPER_ADMIN', 'FLEET_MANAGER'];
@@ -630,6 +630,7 @@ function VehicleCreateDialog({ open, onClose, categories, onCreated }) {
 function DriverCreateDialog({ open, onClose, onCreated }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [form, setForm] = useState({
     email: '', fullName: '', phoneE164: '', initialPassword: '',
     licenseNumber: '', licenseExpiry: '', operatingCity: 'PUNE'
@@ -638,22 +639,35 @@ function DriverCreateDialog({ open, onClose, onCreated }) {
   useEffect(() => {
     if (!open) return;
     setError('');
+    setFieldErrors({});
     setForm({
       email: '', fullName: '', phoneE164: '', initialPassword: '',
       licenseNumber: '', licenseExpiry: '', operatingCity: 'PUNE'
     });
   }, [open]);
 
-  const update = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
+  const update = (field) => (event) => {
+    const value = event.target.value;
+    setForm((current) => ({ ...current, [field]: value }));
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+    setError('');
+  };
 
   const submit = async (event) => {
     event.preventDefault();
     if (form.initialPassword.length < 12) {
-      setError('Initial password must contain at least 12 characters.');
+      setFieldErrors({ initialPassword: 'Initial password must contain at least 12 characters.' });
+      setError('');
       return;
     }
     setSaving(true);
     setError('');
+    setFieldErrors({});
     try {
       await apiWrite('/admin/drivers', 'POST', {
         ...form,
@@ -666,7 +680,14 @@ function DriverCreateDialog({ open, onClose, onCreated }) {
       await onCreated();
       onClose();
     } catch (requestError) {
-      setError(apiErrorMessage(requestError));
+      const validationErrors = apiValidationErrors(requestError);
+      const knownFields = [
+        'email', 'fullName', 'phoneE164', 'initialPassword',
+        'licenseNumber', 'licenseExpiry', 'operatingCity'
+      ];
+      const hasFieldErrors = knownFields.some((field) => validationErrors[field]);
+      setFieldErrors(validationErrors);
+      setError(hasFieldErrors ? '' : apiErrorMessage(requestError));
     } finally {
       setSaving(false);
     }
@@ -682,32 +703,39 @@ function DriverCreateDialog({ open, onClose, onCreated }) {
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
           <Grid container spacing={2}>
             <Grid size={12}>
-              <TextField fullWidth required type="email" label="Email" value={form.email} onChange={update('email')} />
+              <TextField fullWidth required type="email" label="Email" value={form.email} onChange={update('email')}
+              error={Boolean(fieldErrors.email)} helperText={fieldErrors.email} />
             </Grid>
             <Grid size={12}>
-              <TextField fullWidth required label="Full name" value={form.fullName} onChange={update('fullName')} />
+              <TextField fullWidth required label="Full name" value={form.fullName} onChange={update('fullName')}
+              error={Boolean(fieldErrors.fullName)} helperText={fieldErrors.fullName} />
             </Grid>
             <Grid size={12}>
               <TextField fullWidth label="Phone (E.164)" placeholder="+919876543210"
-                value={form.phoneE164} onChange={update('phoneE164')} />
+                value={form.phoneE164} onChange={update('phoneE164')}
+                error={Boolean(fieldErrors.phoneE164)} helperText={fieldErrors.phoneE164} />
             </Grid>
             <Grid size={12}>
               <TextField fullWidth required type="password" label="Temporary initial password"
                 value={form.initialPassword} onChange={update('initialPassword')}
-                helperText="At least 12 characters. Share this securely with the driver; do not send it in plain chat." />
+                error={Boolean(fieldErrors.initialPassword)}
+                helperText={fieldErrors.initialPassword || "At least 12 characters. Share this securely with the driver; do not send it in plain chat."} />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <TextField fullWidth required label="Driving licence number"
-                value={form.licenseNumber} onChange={update('licenseNumber')} />
+                value={form.licenseNumber} onChange={update('licenseNumber')}
+                error={Boolean(fieldErrors.licenseNumber)} helperText={fieldErrors.licenseNumber} />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <TextField fullWidth required type="date" label="Licence expiry"
                 value={form.licenseExpiry} onChange={update('licenseExpiry')}
-                inputProps={{ min: today }} InputLabelProps={{ shrink: true }} />
+                inputProps={{ min: today }} InputLabelProps={{ shrink: true }}
+                error={Boolean(fieldErrors.licenseExpiry)} helperText={fieldErrors.licenseExpiry} />
             </Grid>
             <Grid size={12}>
               <TextField fullWidth select label="Operating city" value={form.operatingCity}
-                onChange={update('operatingCity')}>
+                onChange={update('operatingCity')}
+                error={Boolean(fieldErrors.operatingCity)} helperText={fieldErrors.operatingCity}>
                 <MenuItem value="PUNE">Pune</MenuItem>
                 <MenuItem value="MUMBAI">Mumbai</MenuItem>
               </TextField>
